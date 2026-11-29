@@ -27,10 +27,17 @@ sidebar iframe ──▶ 127.0.0.1:5051 (in-process proxy) ──▶ 127.0.0.1:5
 ## Install
 
 ```sh
-dsh plugin --profile web add github:ionaryu/dsh-pgadmin
+dsh plugin --profile web add dsh-pgadmin
 ```
 
-The repository commits its built `lib/`, so the install needs no build step. The capsule appears in the right sidebar's `+` menu.
+The package ships its built `lib/`, so the install needs no build step, and npm publishes it from CI with a provenance attestation. The capsule appears in the right sidebar's `+` menu.
+
+To follow `main` instead of the published release, or to work against a checkout:
+
+```sh
+dsh plugin --profile web add github:ionaryu/dsh-pgadmin
+dsh plugin --profile web add file:<path-to-checkout>
+```
 
 ## Configuration
 
