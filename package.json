@@ -1,6 +1,6 @@
 {
   "name": "dsh-pgadmin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows pgAdmin 4 in the DSH right sidebar through a loopback proxy that lifts its X-Frame-Options",
   "license": "MIT",
   "publishConfig": {
