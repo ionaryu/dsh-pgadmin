@@ -24,6 +24,7 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { connect, type Socket } from 'node:net'
+import Schema from '@deepseek-ai/schemastery'
 
 /** Plugin configuration, every key optional. */
 export interface PgAdminConfig {
@@ -57,6 +58,58 @@ export interface PgAdminConfig {
    */
   readonly frameAncestors?: readonly string[]
 }
+
+/** One Host-synced Config field: the value is read through its volatile reference. */
+interface ConfigField<T> {
+  /** Current value of the field. */
+  get(): T
+}
+
+/**
+ * Effective Host configuration after the exported schema has resolved it.
+ * `port` and `url` are volatile so the browser half receives them as
+ * `SyncedConfigRef`s; every other field stays on the Host.
+ */
+export interface EffectivePgAdminConfig extends Omit<PgAdminConfig, 'port'> {
+  /** Proxy port handed to the browser half through its synced Config. */
+  readonly port: ConfigField<number>
+  /** Frame URL handed to the browser half through its synced Config. */
+  readonly url: ConfigField<string>
+  /** All Host-only fields resolved to their plain values. */
+  readonly upstream: string
+  /** Loopback interface the proxy binds. */
+  readonly host: string
+  /** Start pgAdmin when nothing answers upstream. */
+  readonly autostart: boolean
+  /** Command used to start pgAdmin. */
+  readonly command: string
+  /** Arguments for that command. */
+  readonly commandArgs: readonly string[]
+  /** First-run account email. */
+  readonly setupEmail: string
+  /** First-run account password. */
+  readonly setupPassword: string
+  /** Extra CSP sources allowed to frame pgAdmin. */
+  readonly frameAncestors: readonly string[]
+}
+
+/**
+ * Host schema. Only `port` and `url` are `.volatile()`: DSH projects those to
+ * the browser as SyncedConfigRefs. Everything else, including the setup
+ * password, remains Host-only.
+ */
+export const Config = Schema.object({
+  upstream: Schema.string().default('http://127.0.0.1:5050'),
+  host: Schema.string().default('127.0.0.1'),
+  port: Schema.natural().max(65535).default(5051).volatile(),
+  autostart: Schema.boolean().default(true),
+  command: Schema.string().default('pgadmin4'),
+  commandArgs: Schema.array(Schema.string()).default([]),
+  setupEmail: Schema.string().default(''),
+  setupPassword: Schema.string().default(''),
+  frameAncestors: Schema.array(Schema.string()).default([]),
+  url: Schema.string().default('').volatile(),
+})
 
 /** A running proxy. */
 export interface PgAdminProxy {
@@ -553,8 +606,18 @@ interface HostContext {
  * @param ctx - Host plugin context.
  * @param config - the plugin entry's configuration.
  */
-export async function apply(ctx: HostContext, config: PgAdminConfig = {}): Promise<void> {
-  const proxy = createPgAdminProxy(config)
+export async function apply(ctx: HostContext, config: EffectivePgAdminConfig): Promise<void> {
+  const proxy = createPgAdminProxy({
+    upstream: config.upstream,
+    host: config.host,
+    port: config.port.get(),
+    autostart: config.autostart,
+    command: config.command,
+    commandArgs: config.commandArgs,
+    setupEmail: config.setupEmail,
+    setupPassword: config.setupPassword,
+    frameAncestors: config.frameAncestors,
+  })
   ctx.effect(() => () => proxy.close(), 'dsh-pgadmin: proxy')
   await proxy.ready
   console.log(`[dsh-pgadmin] framing ${String(config.upstream ?? 'http://127.0.0.1:5050')} at ${proxy.url}`)

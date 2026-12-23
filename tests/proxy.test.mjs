@@ -11,7 +11,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { createPgAdminProxy } from '../lib/index.js'
+import { Config, createPgAdminProxy } from '../lib/index.js'
 
 /**
  * Bind port 0 to learn a free port, then release it.
@@ -254,4 +254,17 @@ test('a foreign origin gets no control CORS grant', async () => {
 
 test('rejects a non-http upstream at construction', () => {
   assert.throws(() => createPgAdminProxy({ upstream: 'file:///etc/passwd' }), /must be an http\(s\) URL/)
+})
+
+test('exports a Host Config schema whose browser-synced fields are volatile', () => {
+  const defaults = Config({})
+  assert.equal(defaults.port.get(), 5051)
+  assert.equal(defaults.url.get(), '')
+  assert.equal(defaults.upstream, 'http://127.0.0.1:5050')
+  assert.equal(defaults.setupPassword, '')
+
+  const effective = Config({ port: 6000, url: 'https://pgadmin.example.com/', setupPassword: 'secret' })
+  assert.equal(effective.port.get(), 6000)
+  assert.equal(effective.url.get(), 'https://pgadmin.example.com/')
+  assert.equal(effective.setupPassword, 'secret')
 })

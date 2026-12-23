@@ -115,10 +115,16 @@ test('the command opens the page for the target it ran from', async () => {
 
   const [command] = calls.shortcuts
   assert.equal(command.id, 'pgadmin.open')
+  // The bundle runs in its own vm realm, so compare the keys rather than the object's prototype.
+  assert.equal(typeof command.defaults, 'object')
+  assert.equal(Object.keys(command.defaults).length, 0)
   const handled = command.resolve({ target: {} })
   assert.equal(handled.status, 'handled')
   handled.run()
   assert.equal(calls.opened[0].kind, 'pgadmin')
+
+  const handledWithoutTarget = command.resolve({ target: null })
+  assert.equal(handledWithoutTarget.status, 'handled')
 
   ctx.sidebarRight.commandTarget = () => undefined
   const blocked = command.resolve({ target: {} })
@@ -134,3 +140,20 @@ test('an explicit url config is framed verbatim', async () => {
   assert.equal(view.props.children[1].props.src, 'https://pgadmin.example.com/')
 })
 
+test('reads the browser-synced Config refs the Host publishes', async () => {
+  const plugin = await loadPlugin()
+  const { ctx, calls } = createContext()
+  plugin.apply(ctx, {
+    port: { get: () => 6000 },
+    url: { get: () => undefined },
+  })
+  const view = calls.slots[0].component()
+  assert.equal(view.props.children[1].props.src, 'http://127.0.0.1:6000')
+
+  const { ctx: ctx2, calls: calls2 } = createContext()
+  plugin.apply(ctx2, {
+    port: { get: () => undefined },
+    url: { get: () => 'https://pgadmin.example.com/' },
+  })
+  assert.equal(calls2.slots[0].component().props.children[1].props.src, 'https://pgadmin.example.com/')
+})

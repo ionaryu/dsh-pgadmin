@@ -31,12 +31,18 @@ const OPEN_COMMAND = 'pgadmin.open'
 /** pgAdmin's proxy port; the page frames it unless configured otherwise. */
 const DEFAULT_PORT = 5051
 
-/** Configuration, mirroring the Host half's entry config. */
+/** One browser-synced Config field, as DSH 0.3+ delivers volatile Host fields. */
+export interface SyncedField<T> {
+  /** Current value, or undefined when the Host has not published one. */
+  get(): T | undefined
+}
+
+/** Configuration, mirroring the volatile fields of the Host half's exported schema. */
 export interface SidebarConfig {
   /** Port the Host half's proxy listens on. Default `5051`. */
-  readonly port?: number
+  readonly port?: number | SyncedField<number>
   /** Complete URL to frame instead of `http://<gui host>:<port>`. */
-  readonly url?: string
+  readonly url?: string | SyncedField<string>
 }
 
 /** One localized dictionary; keys mirror the English source of truth. */
@@ -127,12 +133,25 @@ interface ClientContext {
     register(definition: Record<string, unknown>): () => void
   }
   readonly sidebarRight: {
-    commandTarget(element: Element | undefined): unknown
+    commandTarget(element: Element | null | undefined): unknown
     openTabFromTarget(kind: string, target: unknown): void
   }
   readonly shortcuts?: {
     register(command: Record<string, unknown>): () => void
   }
+}
+
+/**
+ * Read a plain config value or a browser-synced volatile reference. The legacy
+ * plain value keeps direct callers and tests working.
+ * @param value - the plain value or a SyncedConfigRef.
+ * @returns the current plain value, or undefined.
+ */
+function configValue<T>(value: T | SyncedField<T> | undefined): T | undefined {
+  if (value !== null && typeof value === 'object' && typeof (value as SyncedField<T>).get === 'function') {
+    return (value as SyncedField<T>).get()
+  }
+  return value as T | undefined
 }
 
 /**
@@ -143,8 +162,10 @@ interface ClientContext {
  * @returns the URL the page frames.
  */
 function frameUrl(config: SidebarConfig): string {
-  if (typeof config.url === 'string' && config.url !== '') return config.url
-  const port = Number(config.port ?? DEFAULT_PORT)
+  const override = configValue(config.url)
+  if (typeof override === 'string' && override !== '') return override
+  const configuredPort = configValue(config.port)
+  const port = typeof configuredPort === 'number' && Number.isFinite(configuredPort) ? configuredPort : DEFAULT_PORT
   const host = typeof window === 'undefined' ? '127.0.0.1' : window.location.hostname
   return `http://${host}:${String(port)}`
 }
@@ -307,9 +328,10 @@ export function apply(ctx: ClientContext, config: SidebarConfig = {}): void {
       id: OPEN_COMMAND,
       label: () => t('title'),
       aliases: ['pgadmin', 'postgres', 'database'],
+      defaults: {},
       regions: ['page', 'editable', 'terminal'],
       modals: [],
-      resolve: ({ target }: { target?: Element }) => {
+      resolve: ({ target }: { target: Element | null }) => {
         const destination = scope.sidebarRight.commandTarget(target)
         if (destination === undefined) return { status: 'blocked', reason: t('guide') }
         return { status: 'handled', run: () => { scope.sidebarRight.openTabFromTarget(PAGE_KIND, destination) } }
@@ -317,4 +339,3 @@ export function apply(ctx: ClientContext, config: SidebarConfig = {}): void {
     }), 'dsh-pgadmin: command')
   })
 }
-
