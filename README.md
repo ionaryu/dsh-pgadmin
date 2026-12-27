@@ -21,7 +21,7 @@ sidebar iframe ──▶ 127.0.0.1:5051 (in-process proxy) ──▶ 127.0.0.1:5
 
 ## Requirements
 
-- DeepSeek Harness 0.3.0-rc.1+ or 0.4.0-alpha.1+, below 0.5.0 (`engines.dsh`), verified through 0.4.0-alpha.2. The Host declares a schema whose `port` and `url` fields are volatile, so the browser half reads them through DSH's synced plugin Config. Other fields, including `setupPassword`, stay on the Host.
+- DeepSeek Harness 0.3.0-rc.1+ or 0.4.0-alpha.1+, below 0.5.0 (`engines.dsh`), verified through 0.4.0-rc.1. The Host declares a schema whose `port` and `url` fields are volatile, so the browser half reads them through DSH's synced plugin Config. Other fields, including `setupPassword`, stay on the Host.
 - pgAdmin 4 installed so that `pgadmin4` runs from the harness's `PATH`. A pip install qualifies; if it lives elsewhere, set `command` to its absolute path.
 - The GUI opened through the same host spelling as the proxy (`127.0.0.1` vs `localhost` are different sites to a browser, and pgAdmin's `pga4_session` cookie is `SameSite=Lax`).
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-pgadmin",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "packageManager": "pnpm@11.28.5",
   "description": "Shows pgAdmin 4 in the DSH right sidebar through a loopback proxy that lifts its X-Frame-Options",
   "license": "MIT",
@@ -60,7 +60,7 @@
     "test": "node --test tests/proxy.test.mjs tests/client.test.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.20.1"
+    "@deepseek-ai/schemastery": "^3.21.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
